@@ -85,7 +85,10 @@ jobs:
         run: >-
           git -c submodule.thirdparty/vcpkg.update=none
           submodule update --init --recursive --depth 1
-
+          
+      - name: Apply Vulkan 1.1 patch
+        run: patch -p1 -d thirdparty/plume < tools/android/patches/plume-vulkan-1.1.patch
+        
       # The Android Gradle Plugin needs JDK 17; the runner defaults to a newer one.
       - name: Setup Java
         uses: actions/setup-java@v6
