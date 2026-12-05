@@ -1,0 +1,31 @@
+--- a/ShadowRecomp/gpu/video.cpp	2026-12-05 23:55:45.005592246 +0000
++++ b/ShadowRecomp/gpu/video.cpp	2026-12-05 23:55:45.019710112 +0000
+@@ -7021,6 +7021,28 @@
+ 		g_sharedConstants.alphaTestEnable != 0 ? "on" : "off", g_sharedConstants.alphaFunc, g_sharedConstants.alphaRef,
+ 		target, depth, viewport.x, viewport.y, viewport.width, viewport.height, viewport.minDepth, viewport.maxDepth,
+ 		texture, g_sharedConstants.texture2DIndices[0]));
++
++	// Diagnostic: the vertex shader constants the GPU is about to read, for the first few draws of each logged frame.
++	static std::chrono::steady_clock::time_point s_lastConstantsLog;
++	static uint32_t s_constantDraws = 0;
++	const auto constantsNow = std::chrono::steady_clock::now();
++	if (constantsNow - s_lastConstantsLog > std::chrono::seconds(1))
++		s_constantDraws = 0;
++	s_lastConstantsLog = constantsNow;
++
++	if (s_constantDraws++ < 6)
++	{
++		const bool fixedBank = state.vertexShaderType == VertexShaderMode::FixedFunction;
++		const uint32_t* bank = fixedBank ? g_vertexShaderConstantsFixed : g_vertexShaderConstants;
++		std::string constants;
++		for (uint32_t i = 0; i < 12; i++)
++		{
++			float v[4];
++			memcpy(v, &bank[i * 4], sizeof(v));
++			constants += fmt::format(" c{}=({:.4g}, {:.4g}, {:.4g}, {:.4g})", i, v[0], v[1], v[2], v[3]);
++		}
++		LOGFN("[frame] vertex shader constants ({} bank) for the draw above:{}", fixedBank ? "fixed function" : "shader", constants);
++	}
+ }
+ #endif
+ 
