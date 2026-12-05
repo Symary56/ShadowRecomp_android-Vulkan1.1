@@ -1,0 +1,28 @@
+--- a/plume_vulkan.cpp	2026-12-05 14:10:32.006447375 +0000
++++ b/plume_vulkan.cpp	2026-12-05 14:10:32.016948928 +0000
+@@ -4113,7 +4113,8 @@
+         allocatorInfo.device = vk;
+         allocatorInfo.pVulkanFunctions = &vmaFunctions;
+         allocatorInfo.instance = renderInterface->instance;
+-        allocatorInfo.vulkanApiVersion = renderInterface->appInfo.apiVersion;
++        // VMA must not be told a version higher than what the device actually supports.
++        allocatorInfo.vulkanApiVersion = std::min<uint32_t>(renderInterface->appInfo.apiVersion, physicalDeviceProperties.apiVersion);
+ 
+         res = vmaCreateAllocator(&allocatorInfo, &allocator);
+         if (res != VK_SUCCESS) {
+@@ -4501,7 +4502,14 @@
+         appInfo.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
+         appInfo.pEngineName = "plume";
+         appInfo.engineVersion = VK_MAKE_VERSION(1, 0, 0);
+-        appInfo.apiVersion = VK_API_VERSION_1_2;
++        // Request the highest Vulkan version both plume (1.2) and the driver support,
++        // so Vulkan 1.1 devices (e.g. Mali on Exynos) don't get a 1.2 request.
++        uint32_t instanceApiVersion = VK_API_VERSION_1_0;
++        if (vkEnumerateInstanceVersion != nullptr) {
++            vkEnumerateInstanceVersion(&instanceApiVersion);
++        }
++
++        appInfo.apiVersion = std::min<uint32_t>(instanceApiVersion, VK_API_VERSION_1_2);
+ 
+         VkInstanceCreateInfo createInfo = {};
+         createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
