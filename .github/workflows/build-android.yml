@@ -89,6 +89,9 @@ jobs:
       - name: Apply Vulkan 1.1 patch
         run: patch -p1 -d thirdparty/plume < tools/android/plume-vulkan-1.1.patch
 
+      - name: Apply constants logging patch
+        run: patch -p1 < tools/android/video-constants-log.patch
+
       # The Android Gradle Plugin needs JDK 17; the runner defaults to a newer one.
       - name: Setup Java
         uses: actions/setup-java@v6
