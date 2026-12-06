@@ -89,8 +89,12 @@ jobs:
       - name: Apply Vulkan 1.1 patch
         run: patch -p1 -d thirdparty/plume < tools/android/plume-vulkan-1.1.patch
 
-      - name: Apply constants logging patch
-        run: patch -p1 < tools/android/video-constants-log.patch
+      # TEST BUILD: leave the shaders as they are instead of rewriting them without 64-bit
+      # integers, so the Mali driver gets the original shaders, as in the Unleashed port.
+      - name: Test build - do not rewrite shaders
+        run: |
+          sed -i 's/if (features.shaderInt64 && !Config::ShadersWithoutInt64)/if (!Config::ShadersWithoutInt64) { LOGN("Shaders: TEST BUILD - not rewritten, the driver gets the original 64-bit shaders."); return; } if (false)/' ShadowRecomp/gpu/android_video.cpp
+          grep -n "TEST BUILD - not rewritten" ShadowRecomp/gpu/android_video.cpp
 
       # The Android Gradle Plugin needs JDK 17; the runner defaults to a newer one.
       - name: Setup Java
